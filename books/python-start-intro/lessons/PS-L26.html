@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Python Start (Intro) — PS-L26: Turtle Hello</title>
+  <style>
+    :root{--muted:#f6f7f9;--soft:#e5e7eb;--accent:#2563eb;--text:#111827}
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;margin:0;color:var(--text)}
+    header{padding:16px;border-bottom:1px solid var(--soft)}
+    main{max-width:1100px;margin:0 auto;padding:16px}
+    .grid{display:grid;grid-template-columns:1.2fr .8fr;gap:16px}
+    @media (max-width:900px){.grid{grid-template-columns:1fr}}
+    .card{border:1px solid var(--soft);border-radius:14px;overflow:hidden}
+    .hd{padding:10px 12px;background:var(--muted);border-bottom:1px solid var(--soft);font-weight:700}
+    .bd{padding:12px}
+    textarea{width:100%;min-height:240px;font-family:Consolas,monospace;font-size:14px;line-height:1.35;padding:10px;border:1px solid var(--soft);border-radius:12px;box-sizing:border-box}
+    button{padding:10px 12px;border-radius:12px;border:1px solid var(--soft);background:var(--accent);color:#fff;cursor:pointer;font-weight:650}
+    button.secondary{background:#fff;color:var(--text)}
+    button:disabled{opacity:.6;cursor:not-allowed}
+    pre{background:#0b1020;color:#e5e7eb;padding:12px;border-radius:12px;min-height:120px;white-space:pre-wrap;overflow:auto}
+    a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+    .muted{color:#6b7280;font-size:13px}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+  </style>
+  
+</head>
+<body>
+<header>
+  <div style="max-width:1100px;margin:0 auto;">
+    <div style="font-weight:800">Python Start (Intro) — PS-L26: Turtle Hello</div>
+    <div class="muted">Scan QR → Run → Learn (Simple English + Python)</div>
+  </div>
+</header>
+
+<main class="grid">
+  <section class="card">
+    <div class="hd">Run (Turtle)</div>
+    <div class="bd">
+      <textarea id="code" spellcheck="false">import turtle
+
+t = turtle.Turtle()
+t.forward(100)
+t.left(90)
+t.forward(50)
+</textarea>
+      <div class="row">
+        <button id="runBtn" disabled>Run ▶</button>
+        <button id="resetBtn" class="secondary">Reset</button>
+        <span class="muted" id="status">Loading Turtle…</span>
+      </div>
+      <div style="height:10px"></div>
+      <div class="muted" style="margin-bottom:6px;">Output</div>
+      <pre id="out"></pre>
+      <div class="muted" style="margin-top:10px;">Back to <a href="../units.html">Units</a> · <a href="../index.html">Book</a> · <a href="../../../index.html">Home</a></div>
+    </div>
+  </section>
+
+  <aside class="card">
+    <div class="hd">Turtle Canvas</div>
+    <div class="bd">
+      <div id="canvasWrap"></div>
+      <div class="muted" style="margin-top:8px;">Tip: If your school network blocks one CDN, the page tries another one.</div>
+    </div>
+  </aside>
+</main>
+
+<script>
+const STARTER = 'import turtle\n\nt = turtle.Turtle()\nt.forward(100)\nt.left(90)\nt.forward(50)\n';
+const outEl = document.getElementById("out");
+const statusEl = document.getElementById("status");
+const runBtn = document.getElementById("runBtn");
+const resetBtn = document.getElementById("resetBtn");
+const codeEl = document.getElementById("code");
+const canvasWrap = document.getElementById("canvasWrap");
+
+function setStatus(s){ statusEl.textContent = s; }
+
+function loadScriptWithFallback(urls){
+  return new Promise((resolve,reject)=>{
+    const tryLoad=(i)=>{
+      if(i>=urls.length) return reject(new Error("Could not load Skulpt"));
+      const base=urls[i];
+      const s1=document.createElement("script");
+      s1.src=base+"skulpt.min.js";
+      s1.async=true;
+      s1.onload=()=>{
+        const s2=document.createElement("script");
+        s2.src=base+"skulpt-stdlib.js";
+        s2.async=true;
+        s2.onload=()=>resolve(base);
+        s2.onerror=()=>tryLoad(i+1);
+        document.head.appendChild(s2);
+      };
+      s1.onerror=()=>tryLoad(i+1);
+      document.head.appendChild(s1);
+    };
+    tryLoad(0);
+  });
+}
+
+function outf(text){ outEl.textContent += text; }
+function builtinRead(x) {
+  if (Sk.builtinFiles === undefined || Sk.builtinFiles["files"][x] === undefined)
+    throw "File not found: '" + x + "'";
+  return Sk.builtinFiles["files"][x];
+}
+
+async function init(){
+  try{
+    await loadScriptWithFallback(['https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/', 'https://unpkg.com/skulpt@1.2.0/dist/']);
+    runBtn.disabled=false;
+    setStatus("Ready ✅");
+  }catch(e){
+    setStatus("Load error ❌");
+    outEl.textContent = String(e);
+  }
+}
+
+async function runCode(){
+  outEl.textContent = "";
+  canvasWrap.innerHTML = '<div id="mycanvas"></div>';
+  Sk.canvas = "mycanvas";
+  Sk.pre = "out";
+  Sk.configure({
+    output: outf,
+    read: builtinRead,
+    __future__: Sk.python3,
+    inputfunTakesPrompt: true,
+    inputfun: function(prompt) { return window.prompt(prompt) || ""; }
+  });
+  Sk.TurtleGraphics = {target: 'mycanvas', width: 480, height: 360};
+  const prog = codeEl.value + "\n";
+  try {
+    setStatus("Running…");
+    await Sk.misceval.asyncToPromise(function() {
+      return Sk.importMainWithBody("<stdin>", false, prog, true);
+    });
+    setStatus("Done ✅");
+  } catch(err) {
+    outEl.textContent = String(err);
+    setStatus("Runtime error ❌");
+  }
+}
+
+runBtn.addEventListener("click", runCode);
+resetBtn.addEventListener("click", ()=>{
+  codeEl.value = STARTER;
+  outEl.textContent = "";
+  setStatus("Ready ✅");
+});
+
+init();
+</script>
+
+
+<footer style="border-top:1px solid #e5e7eb; margin-top:18px;">
+  <div style="max-width:1100px;margin:0 auto;padding:12px 16px;color:#6b7280;font-size:12px;">
+    Designer & Author: Dr. Mojtaba Jahanian (PhD in Computer Engineering) — طراح و نویسنده: دکتر مجتبی جهانیان (دکترای مهندسی کامپیوتر)<br/>
+    © 2026 Mojtaba Jahanian. All rights reserved.
+  </div>
+</footer>
+
+</body>
+</html>
